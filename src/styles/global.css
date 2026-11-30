@@ -1954,3 +1954,67 @@ th {
   font-weight: 800;
   background: rgba(120, 120, 120, 0.12);
 }
+
+/* Desglose del "Cambio" del Resumen de stock. */
+.stock-change {
+  min-width: 52px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stock-change[aria-expanded="true"] {
+  background: rgba(120, 120, 120, 0.18);
+}
+
+.stock-summary-table .stock-detail-row td {
+  width: auto;
+  padding: 0 0 8px;
+  text-align: left;
+  white-space: normal;
+}
+
+.stock-detail {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(120, 120, 120, 0.12);
+}
+
+.stock-detail-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.stock-detail ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-detail li {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(120, 120, 120, 0.25);
+}
+
+.stock-detail-date {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.stock-detail-text small {
+  display: block;
+  opacity: 0.75;
+}
+
+.stock-detail-qty {
+  font-weight: 800;
+  white-space: nowrap;
+}

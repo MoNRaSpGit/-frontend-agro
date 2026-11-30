@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStockSummary } from "./agro.stockSummary";
+import { buildStockDetail, buildStockSummary } from "./agro.stockSummary";
 import type { AnimalMovementRecord, Establishment, FieldUnit } from "./agro.types";
 
 const establishments: Establishment[] = [{ id: "e1", name: "La Morocha" } as Establishment];
@@ -38,5 +38,36 @@ describe("resumen de stock", () => {
 
   it("no muestra categorias sin animales en todo el mes", () => {
     expect(run("2026-07-01", "2026-07-31").total).toEqual([]);
+  });
+});
+
+describe("desglose del cambio", () => {
+  const paired = [
+    movements[0]!,
+    { ...movement("transfer_out", "a", 5, "2026-09-12"), id: "out", pairedTransferMovementId: "in" },
+    { ...movement("transfer_in", "b", 5, "2026-09-12"), id: "in", pairedTransferMovementId: "out" },
+    movement("sale", "a", 2, "2026-09-20", "al remate")
+  ];
+  const detail = (fieldIds: string[]) =>
+    buildStockDetail({
+      establishments,
+      fields,
+      movements: paired,
+      fieldIds: new Set(fieldIds),
+      species: "vacunos",
+      categoryCode: "1",
+      startDate: "2026-09-01",
+      endDate: "2026-09-30"
+    });
+
+  it("en el potrero muestra el traslado diciendo a donde fue", () => {
+    expect(detail(["a"]).map((line) => [line.text, line.quantity])).toEqual([
+      ["Traslado a potrero B", -5],
+      ["Venta", -2]
+    ]);
+  });
+
+  it("en el total no muestra los traslados entre potreros propios", () => {
+    expect(detail(["a", "b"]).map((line) => [line.text, line.quantity, line.notes])).toEqual([["Venta · en A", -2, "al remate"]]);
   });
 });
