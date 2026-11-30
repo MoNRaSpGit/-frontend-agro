@@ -116,6 +116,13 @@ const SUMMARY_MOVEMENT_FILTER_LABELS: Record<SummaryMovementFilterKind, string> 
   correction: "Ajustes / correcciones"
 };
 
+// Las dos formas de ver el stock desde el desplegable "Ver".
+type StockViewKind = "stock" | "stock-compare";
+
+function isStockViewKind(value: string): value is StockViewKind {
+  return value === "stock" || value === "stock-compare";
+}
+
 function matchesSummaryMovementFilterKind(kind: AnimalMovementKind, filterKind: SummaryMovementFilterKind) {
   if (filterKind === "transfer") {
     return kind === "transfer_out" || kind === "transfer_internal";
@@ -205,8 +212,9 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
   // establecimiento". A diferencia del de establecimiento, este es
   // obligatorio: vacio = no mostrar filas (evita tirar todo el historial de
   // una) hasta que el usuario elija que quiere ver.
-  // "stock" muestra el Resumen de stock en lugar de una planilla de movimientos.
-  const [summaryMovementKindFilter, setSummaryMovementKindFilter] = useState<SummaryMovementFilterKind | "stock" | "">("");
+  // "stock" (planilla) y "stock-compare" (un mes de cada lado) muestran el stock
+  // en lugar de una planilla de movimientos.
+  const [summaryMovementKindFilter, setSummaryMovementKindFilter] = useState<SummaryMovementFilterKind | StockViewKind | "">("");
   const [summaryStockFieldFilter, setSummaryStockFieldFilter] = useState("");
   // Mismo patron que summaryMovementKindFilter, pero para movimientos de
   // caja: "" = no mostrar filas. Usa el mismo summaryEstablishmentFilter
@@ -1284,7 +1292,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
   // por establecimiento y tipo de movimiento. El tipo es obligatorio: sin
   // eleccion no se muestra nada, para no tirar de entrada todo el historial.
   const summaryMovementRows = useMemo(() => {
-    if (!summaryMovementKindFilter || summaryMovementKindFilter === "stock") {
+    if (!summaryMovementKindFilter || isStockViewKind(summaryMovementKindFilter)) {
       return [];
     }
 
@@ -4183,10 +4191,11 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                   <span>Ver</span>
                   <select
                     value={summaryMovementKindFilter}
-                    onChange={(event) => setSummaryMovementKindFilter(event.target.value as SummaryMovementFilterKind | "stock" | "")}
+                    onChange={(event) => setSummaryMovementKindFilter(event.target.value as SummaryMovementFilterKind | StockViewKind | "")}
                   >
                     <option value="">Seleccionar...</option>
                     <option value="stock">Resumen de stock</option>
+                    <option value="stock-compare">Comparar stock</option>
                     <optgroup label="Movimientos">
                       {(Object.entries(SUMMARY_MOVEMENT_FILTER_LABELS) as Array<[SummaryMovementFilterKind, string]>).map(
                         ([value, label]) => (
@@ -4199,7 +4208,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                   </select>
                 </label>
 
-                {summaryMovementKindFilter === "stock" ? (
+                {isStockViewKind(summaryMovementKindFilter) ? (
                   <>
                     {summaryEstablishmentFilter ? (
                       <label className="period-picker">
@@ -4217,6 +4226,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                       </label>
                     ) : null}
                     <AgroStockSummary
+                      view={summaryMovementKindFilter === "stock" ? "table" : "compare"}
                       establishments={establishments}
                       fields={fields}
                       movements={animalMovements}
@@ -4278,7 +4288,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                 ) : null}
 
                 {/* Con el stock a la vista se esconde Contabilidad, para no sumar ruido. */}
-                {summaryMovementKindFilter !== "stock" ? (
+                {!isStockViewKind(summaryMovementKindFilter) ? (
                 <label className="period-picker summary-filter-divider">
                   <span>Contabilidad</span>
                   <select
@@ -4305,7 +4315,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
 
                 ) : null}
 
-                {summaryAccountingConceptFilter && summaryMovementKindFilter !== "stock" ? (
+                {summaryAccountingConceptFilter && !isStockViewKind(summaryMovementKindFilter) ? (
                   <>
                     <div className="table-wrap">
                       <table className="animal-ledger-table animal-ledger-table--accounting">
