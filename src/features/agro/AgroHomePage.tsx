@@ -11,6 +11,7 @@ import { AgroOverviewSection } from "./AgroOverviewSection";
 import { AgroRainfallSection } from "./AgroRainfallSection";
 import { AgroSanitySection } from "./AgroSanitySection";
 import { AgroSetupSection } from "./AgroSetupSection";
+import { AgroStockSummary } from "./AgroStockSummary";
 import { AgroVoiceSection } from "./AgroVoiceSection";
 import type {
   VoiceBirthReady,
@@ -204,7 +205,9 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
   // establecimiento". A diferencia del de establecimiento, este es
   // obligatorio: vacio = no mostrar filas (evita tirar todo el historial de
   // una) hasta que el usuario elija que quiere ver.
-  const [summaryMovementKindFilter, setSummaryMovementKindFilter] = useState<SummaryMovementFilterKind | "">("");
+  // "stock" muestra el Resumen de stock en lugar de una planilla de movimientos.
+  const [summaryMovementKindFilter, setSummaryMovementKindFilter] = useState<SummaryMovementFilterKind | "stock" | "">("");
+  const [summaryStockFieldFilter, setSummaryStockFieldFilter] = useState("");
   // Mismo patron que summaryMovementKindFilter, pero para movimientos de
   // caja: "" = no mostrar filas. Usa el mismo summaryEstablishmentFilter
   // de arriba (no tiene un selector de establecimiento propio).
@@ -1281,7 +1284,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
   // por establecimiento y tipo de movimiento. El tipo es obligatorio: sin
   // eleccion no se muestra nada, para no tirar de entrada todo el historial.
   const summaryMovementRows = useMemo(() => {
-    if (!summaryMovementKindFilter) {
+    if (!summaryMovementKindFilter || summaryMovementKindFilter === "stock") {
       return [];
     }
 
@@ -1292,6 +1295,13 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
       return matchesSummaryMovementFilterKind(movement.kind, summaryMovementKindFilter);
     });
   }, [globalAnimalLedgerRows, summaryEstablishmentFilter, summaryMovementKindFilter]);
+
+  // El potrero elegido solo vale si es del establecimiento elegido.
+  const summaryStockFieldId = fields.some(
+    (field) => field.id === summaryStockFieldFilter && field.establishmentId === summaryEstablishmentFilter
+  )
+    ? summaryStockFieldFilter
+    : "";
 
   // Para el select "Contabilidad": el cliente pedia poder ver cuanto se
   // gasto/cobro en un rubro puntual (sanidad, sueldos, etc.) por mes y en
@@ -4151,7 +4161,7 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                 <div className="panel-header">
                   <div>
                     <h2>Resumen por establecimiento</h2>
-                    <p>Elegi un establecimiento y despues Movimiento o Contabilidad para ver esa planilla.</p>
+                    <p>Elegi un establecimiento y despues que queres ver.</p>
                   </div>
                 </div>
                 <label className="period-picker">
@@ -4170,23 +4180,56 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                 </label>
 
                 <label className="period-picker">
-                  <span>Movimiento</span>
+                  <span>Ver</span>
                   <select
                     value={summaryMovementKindFilter}
-                    onChange={(event) => setSummaryMovementKindFilter(event.target.value as SummaryMovementFilterKind | "")}
+                    onChange={(event) => setSummaryMovementKindFilter(event.target.value as SummaryMovementFilterKind | "stock" | "")}
                   >
                     <option value="">Seleccionar...</option>
-                    {(Object.entries(SUMMARY_MOVEMENT_FILTER_LABELS) as Array<[SummaryMovementFilterKind, string]>).map(
-                      ([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      )
-                    )}
+                    <option value="stock">Resumen de stock</option>
+                    <optgroup label="Movimientos">
+                      {(Object.entries(SUMMARY_MOVEMENT_FILTER_LABELS) as Array<[SummaryMovementFilterKind, string]>).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        )
+                      )}
+                    </optgroup>
                   </select>
                 </label>
 
-                {summaryMovementKindFilter ? (
+                {summaryMovementKindFilter === "stock" ? (
+                  <>
+                    {summaryEstablishmentFilter ? (
+                      <label className="period-picker">
+                        <span>Potrero</span>
+                        <select value={summaryStockFieldId} onChange={(event) => setSummaryStockFieldFilter(event.target.value)}>
+                          <option value="">Todos</option>
+                          {fields
+                            .filter((field) => field.establishmentId === summaryEstablishmentFilter)
+                            .map((field) => (
+                              <option key={field.id} value={field.id}>
+                                {field.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    ) : null}
+                    <AgroStockSummary
+                      establishments={establishments}
+                      fields={fields}
+                      movements={animalMovements}
+                      initialStock={initialStock}
+                      establishmentId={summaryEstablishmentFilter}
+                      fieldId={summaryStockFieldId}
+                      startDate={visibleMonthRange.startDate}
+                      endDate={visibleMonthRange.endDate}
+                      monthLabel={visibleMonthRange.label}
+                      today={today}
+                    />
+                  </>
+                ) : summaryMovementKindFilter ? (
                   <div className="table-wrap">
                     <table className="animal-ledger-table animal-ledger-table--movement">
                       <thead>
@@ -4234,6 +4277,8 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                   </div>
                 ) : null}
 
+                {/* Con el stock a la vista se esconde Contabilidad, para no sumar ruido. */}
+                {summaryMovementKindFilter !== "stock" ? (
                 <label className="period-picker summary-filter-divider">
                   <span>Contabilidad</span>
                   <select
@@ -4258,7 +4303,9 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                   </select>
                 </label>
 
-                {summaryAccountingConceptFilter ? (
+                ) : null}
+
+                {summaryAccountingConceptFilter && summaryMovementKindFilter !== "stock" ? (
                   <>
                     <div className="table-wrap">
                       <table className="animal-ledger-table animal-ledger-table--accounting">

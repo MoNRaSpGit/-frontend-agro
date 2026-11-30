@@ -1848,3 +1848,109 @@ th {
 .access-field input.access-masked-input {
   -webkit-text-security: disc;
 }
+
+/* Resumen de stock (30/11/2026): planillas cortas que entran en el celular. */
+.stock-summary {
+  display: grid;
+  gap: 16px;
+}
+
+.stock-summary-month,
+.stock-summary-empty {
+  margin: 0;
+}
+
+.stock-summary-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #d98e04;
+  border-radius: 12px;
+  background: rgba(217, 142, 4, 0.12);
+  font-weight: 600;
+}
+
+.stock-summary-block {
+  margin-top: 12px;
+}
+
+.stock-summary-block h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.stock-summary-hint {
+  margin: 18px 0 6px;
+  font-weight: 600;
+}
+
+.stock-summary-field {
+  margin-bottom: 8px;
+  border: 1px solid rgba(120, 120, 120, 0.35);
+  border-radius: 12px;
+  padding: 0 10px;
+}
+
+.stock-summary-field summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.stock-summary-field summary::before {
+  content: "▸";
+}
+
+.stock-summary-field[open] summary::before {
+  content: "▾";
+}
+
+.stock-summary-field summary span:first-of-type {
+  flex: 1;
+}
+
+.stock-summary-field-total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stock-summary-table {
+  /* La regla general de table pide 900px: aca tiene que entrar en el celular. */
+  min-width: 0;
+  width: 100%;
+  max-width: 640px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.stock-summary-table th,
+.stock-summary-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(120, 120, 120, 0.25);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-summary-table th:first-child,
+.stock-summary-table td:first-child {
+  text-align: left;
+}
+
+.stock-summary-table th:not(:first-child),
+.stock-summary-table td:not(:first-child) {
+  width: 62px;
+  white-space: nowrap;
+}
+
+.stock-summary-end {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.stock-summary-subtotal td {
+  font-weight: 800;
+  background: rgba(120, 120, 120, 0.12);
+}
