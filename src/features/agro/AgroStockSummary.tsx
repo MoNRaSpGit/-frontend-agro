@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import { AgroStockCompare } from "./AgroStockCompare";
 import { speciesLabels } from "./agro.demo.data";
 import { formatShortDate } from "./agro.home.shared";
 import {
@@ -240,6 +241,8 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
   const { establishments, fields, movements, initialStock, establishmentId, fieldId, startDate, endDate, monthLabel, today } = props;
   const currentMonth = today.slice(0, 7);
   const [openKey, setOpenKey] = useState("");
+  // "table" = la planilla de siempre; "compare" = un mes de cada lado.
+  const [view, setView] = useState<"table" | "compare">("table");
   const [period, setPeriod] = useState<"month" | "week" | "since">("month");
   const [sinceDate, setSinceDate] = useState(() => addDays(today, -7));
 
@@ -279,9 +282,38 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
     </>
   );
 
+  const viewSwitch = (
+    <div className="stock-view-switch" role="tablist" aria-label="Como verlo">
+      <button type="button" className={view === "table" ? "stock-pill active" : "stock-pill"} onClick={() => setView("table")}>
+        Planilla
+      </button>
+      <button type="button" className={view === "compare" ? "stock-pill active" : "stock-pill"} onClick={() => setView("compare")}>
+        Comparar
+      </button>
+    </div>
+  );
+
+  if (view === "compare") {
+    return (
+      <div className="stock-summary">
+        {viewSwitch}
+        <AgroStockCompare
+          establishments={establishments}
+          fields={fields}
+          movements={movements}
+          initialStock={initialStock}
+          establishmentId={establishmentId}
+          fieldId={fieldId}
+          today={today}
+        />
+      </div>
+    );
+  }
+
   if (!byDate && month > currentMonth) {
     return (
       <div className="stock-summary">
+        {viewSwitch}
         {periodPicker}
         <p className="stock-summary-notice">{monthLabel} todavia no empezo. Elegi otro mes arriba.</p>
       </div>
@@ -313,6 +345,7 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
 
   return (
     <div className="stock-summary">
+      {viewSwitch}
       {periodPicker}
       <p className="stock-summary-month">
         {byDate ? (

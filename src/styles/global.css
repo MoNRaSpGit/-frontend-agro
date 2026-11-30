@@ -2055,3 +2055,214 @@ th {
   font-weight: 700;
   opacity: 0.75;
 }
+
+/* Resumen de stock: botones "Planilla / Comparar" y vista partida al medio. */
+.stock-view-switch,
+.stock-compare-species {
+  display: flex;
+  gap: 8px;
+}
+
+.stock-pill {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(60, 77, 49, 0.3);
+  border-radius: 999px;
+  background: #faf6ee;
+  color: #1c271b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stock-pill.active {
+  background: #31402e;
+  color: #fff;
+}
+
+.stock-compare {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.stock-compare h3 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+.stock-compare-split,
+.stock-compare-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.stock-compare-side {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 10px 8px 12px;
+  text-align: center;
+}
+
+.stock-compare-side.is-before {
+  border-radius: 14px 0 0 14px;
+  background: #e6dcc6;
+}
+
+.stock-compare-side.is-after {
+  border-radius: 0 14px 14px 0;
+  background: #dfe6cf;
+}
+
+.stock-compare-side select {
+  width: 100%;
+  min-height: 42px;
+  padding: 6px;
+  border: 1px solid rgba(60, 77, 49, 0.25);
+  border-radius: 11px;
+  background: #faf6ee;
+  color: #1c271b;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stock-compare-side strong {
+  font-size: 2.3rem;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-compare-side span {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stock-compare-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.stock-compare-badge {
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  background: #faf6ee;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stock-compare-badge.is-static {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
+
+.stock-compare-same {
+  color: #6b6f63;
+}
+
+.stock-compare-bars {
+  gap: 3px;
+}
+
+.stock-compare-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.stock-compare-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.stock-compare-bar b {
+  position: relative;
+  padding: 0 10px;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-compare-bar.is-before {
+  justify-content: flex-end;
+  border-radius: 10px 0 0 10px;
+}
+
+.stock-compare-bar.is-before i {
+  right: 0;
+  border-radius: 10px 0 0 10px;
+  background: #cdb98c;
+}
+
+.stock-compare-bar.is-after {
+  justify-content: flex-start;
+  border-radius: 0 10px 10px 0;
+}
+
+.stock-compare-bar.is-after i {
+  left: 0;
+  border-radius: 0 10px 10px 0;
+  background: #a9c083;
+}
+
+.stock-compare-panel {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 2px solid #4d6b3c;
+  border-radius: 14px;
+  background: #faf6ee;
+}
+
+.stock-compare-panel.is-down {
+  border-color: #94382c;
+}
+
+.stock-compare-panel h4 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.stock-compare-panel .stock-detail {
+  padding: 0;
+  background: none;
+}
+
+.stock-compare-more {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(60, 77, 49, 0.3);
+  border-radius: 12px;
+  background: transparent;
+  color: #1c271b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stock-compare-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.stock-view-switch {
+  margin-top: 8px;
+}

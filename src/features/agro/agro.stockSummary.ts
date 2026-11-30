@@ -267,3 +267,28 @@ export function addDays(date: string, days: number) {
   next.setUTCDate(next.getUTCDate() + days);
   return next.toISOString().slice(0, 10);
 }
+
+// Primer mes con datos (el cierre de julio es lo mas viejo que se puede comparar).
+const STOCK_FIRST_MONTH = "2026-07";
+
+// Meses "YYYY-MM" desde el primero con datos hasta el actual.
+export function listStockMonths(currentMonth: string) {
+  const months: string[] = [];
+  let month = STOCK_FIRST_MONTH;
+  while (month <= currentMonth) {
+    months.push(month);
+    month = addDays(`${month}-28`, 7).slice(0, 7);
+  }
+  return months;
+}
+
+// Suma las planillas de varios potreros (uno, un establecimiento o todos).
+export function mergeStockGroups(lists: StockGroup[][]) {
+  const balance: Balance = new Map();
+  for (const groups of lists) {
+    for (const group of groups) {
+      for (const row of group.rows) addBalance(balance, `${group.species}:${row.categoryCode}`, row.start, row.end);
+    }
+  }
+  return toGroups(balance);
+}

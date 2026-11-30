@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, buildStockAccount, buildStockDetail, buildStockSummary } from "./agro.stockSummary";
+import { addDays, buildStockAccount, buildStockDetail, buildStockSummary, listStockMonths, mergeStockGroups } from "./agro.stockSummary";
 import type { AnimalMovementRecord, Establishment, FieldUnit } from "./agro.types";
 
 const establishments: Establishment[] = [{ id: "e1", name: "La Morocha" } as Establishment];
@@ -99,5 +99,17 @@ describe("cuenta de animales", () => {
   it("suma dias cruzando meses", () => {
     expect(addDays("2026-11-30", 1)).toBe("2026-12-01");
     expect(addDays("2026-11-03", -7)).toBe("2026-10-27");
+  });
+});
+
+describe("comparar meses", () => {
+  it("arma los meses desde julio, pasando de año", () => {
+    expect(listStockMonths("2026-09")).toEqual(["2026-07", "2026-08", "2026-09"]);
+    expect(listStockMonths("2027-02").slice(-3)).toEqual(["2026-12", "2027-01", "2027-02"]);
+  });
+
+  it("suma los potreros elegidos igual que el total del establecimiento", () => {
+    const result = run("2026-09-01", "2026-09-30");
+    expect(mergeStockGroups(result.fields.map((field) => field.groups))).toEqual(result.total);
   });
 });
