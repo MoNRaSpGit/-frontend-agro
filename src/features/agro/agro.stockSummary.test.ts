@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStockDetail, buildStockSummary } from "./agro.stockSummary";
+import { addDays, buildStockAccount, buildStockDetail, buildStockSummary } from "./agro.stockSummary";
 import type { AnimalMovementRecord, Establishment, FieldUnit } from "./agro.types";
 
 const establishments: Establishment[] = [{ id: "e1", name: "La Morocha" } as Establishment];
@@ -69,5 +69,35 @@ describe("desglose del cambio", () => {
 
   it("en el total no muestra los traslados entre potreros propios", () => {
     expect(detail(["a", "b"]).map((line) => [line.text, line.quantity, line.notes])).toEqual([["Venta · en A", -2, "al remate"]]);
+  });
+});
+
+describe("cuenta de animales", () => {
+  const list = [
+    movement("birth", "a", 4, "2026-09-02"),
+    movement("sale", "a", 10, "2026-09-03"),
+    movement("death", "a", 2, "2026-09-04"),
+    { ...movement("category_change_out", "a", 3, "2026-09-05"), id: "co", pairedTransferMovementId: "ci" },
+    { ...movement("category_change_in", "a", 3, "2026-09-05"), id: "ci", categoryCode: "2", pairedTransferMovementId: "co" }
+  ];
+  const lines = (categoryCode: string | null) =>
+    buildStockDetail({ establishments, fields, movements: list, fieldIds: new Set(["a"]), species: "vacunos", categoryCode, startDate: "2026-09-01", endDate: null });
+
+  it("suma por motivo, primero lo que entra", () => {
+    expect(buildStockAccount(lines("1"))).toEqual([
+      { concept: "Nacieron", quantity: 4 },
+      { concept: "Muertes", quantity: -2 },
+      { concept: "Ventas", quantity: -10 },
+      { concept: "Salieron por cambio de categoria", quantity: -3 }
+    ]);
+  });
+
+  it("en el total de la especie los cambios de categoria no cuentan", () => {
+    expect(buildStockAccount(lines(null)).map((item) => item.concept)).toEqual(["Nacieron", "Muertes", "Ventas"]);
+  });
+
+  it("suma dias cruzando meses", () => {
+    expect(addDays("2026-11-30", 1)).toBe("2026-12-01");
+    expect(addDays("2026-11-03", -7)).toBe("2026-10-27");
   });
 });

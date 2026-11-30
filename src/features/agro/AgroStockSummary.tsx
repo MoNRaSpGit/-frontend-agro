@@ -1,7 +1,15 @@
 import { Fragment, useMemo, useState } from "react";
 import { speciesLabels } from "./agro.demo.data";
 import { formatShortDate } from "./agro.home.shared";
-import { buildStockDetail, buildStockSummary, STOCK_RELIABLE_SINCE, type StockDetailLine, type StockGroup } from "./agro.stockSummary";
+import {
+  addDays,
+  buildStockAccount,
+  buildStockDetail,
+  buildStockSummary,
+  STOCK_RELIABLE_SINCE,
+  type StockDetailLine,
+  type StockGroup
+} from "./agro.stockSummary";
 import type { AgroSpecies, AnimalMovementRecord, Establishment, FieldUnit, StockSnapshot } from "./agro.types";
 
 type AgroStockSummaryProps = {
@@ -22,7 +30,11 @@ type AgroStockSummaryProps = {
 type DetailControl = {
   openKey: string;
   toggle: (key: string) => void;
-  getLines: (fieldIds: ReadonlySet<string>, species: AgroSpecies, categoryCode: string) => StockDetailLine[];
+  getLines: (fieldIds: ReadonlySet<string>, species: AgroSpecies, categoryCode: string | null) => StockDetailLine[];
+  // encabezados: cambian segun se mire un mes o "desde una fecha"
+  startLabel: string;
+  endLabel: string;
+  resultLabel: string;
 };
 
 type TableScope = { key: string; fieldIds: ReadonlySet<string>; control: DetailControl };
@@ -35,14 +47,42 @@ function formatChange(start: number, end: number) {
   return end === start ? "=" : signed(end - start);
 }
 
-function DetailList({ title, change, lines }: { title: string; change: string; lines: StockDetailLine[] }) {
+type DetailProps = {
+  title: string;
+  change: string;
+  start: number;
+  end: number;
+  lines: StockDetailLine[];
+  control: DetailControl;
+  // en la fila Total va solo la cuenta: la lista seria interminable
+  showMovements: boolean;
+};
+
+function DetailList({ title, change, start, end, lines, control, showMovements }: DetailProps) {
   return (
     <div className="stock-detail">
       <p className="stock-detail-title">
         {title}: <strong>{change}</strong>
       </p>
+      <dl className="stock-account">
+        <div className="stock-account-edge">
+          <dt>{control.startLabel === "Tenia" ? "Tenia" : "Empezo con"}</dt>
+          <dd>{start}</dd>
+        </div>
+        {buildStockAccount(lines).map((item) => (
+          <div key={item.concept}>
+            <dt>{item.concept}</dt>
+            <dd className={item.quantity > 0 ? "tone-positive" : "tone-negative"}>{signed(item.quantity)}</dd>
+          </div>
+        ))}
+        <div className="stock-account-edge">
+          <dt>{control.resultLabel}</dt>
+          <dd>{end}</dd>
+        </div>
+      </dl>
+      {showMovements ? <p className="stock-detail-subtitle">Movimiento por movimiento</p> : null}
       <ul>
-        {lines.map((line) => (
+        {(showMovements ? lines : []).map((line) => (
           <li key={line.id}>
             <span className="stock-detail-date">{formatShortDate(line.date)}</span>
             <span className="stock-detail-text">
@@ -59,19 +99,66 @@ function DetailList({ title, change, lines }: { title: string; change: string; l
   );
 }
 
-function StockTable({ title, groups, endLabel, scope }: { title?: string; groups: StockGroup[]; endLabel: string; scope: TableScope }) {
+function TotalRow({ group, scope }: { group: StockGroup; scope: TableScope }) {
+  const lines = scope.control.getLines(scope.fieldIds, group.species, null);
+  const key = `${scope.key}:${group.species}:total`;
+  const isOpen = scope.control.openKey === key && lines.length > 0;
+  const change = formatChange(group.start, group.end);
+  const name = `Total ${speciesLabels[group.species].toLowerCase()}`;
+  return (
+    <>
+      <tr className="stock-summary-subtotal">
+        <td>{name}</td>
+        <td>{group.start}</td>
+        <td className="stock-summary-end">{group.end}</td>
+        <td>
+          {lines.length > 0 ? (
+            <button
+              type="button"
+              className="stock-change"
+              aria-expanded={isOpen}
+              aria-label={`Ver la cuenta de ${name}: ${change}`}
+              onClick={() => scope.control.toggle(key)}
+            >
+              {change}
+            </button>
+          ) : (
+            change
+          )}
+        </td>
+      </tr>
+      {isOpen ? (
+        <tr className="stock-detail-row">
+          <td colSpan={4}>
+            <DetailList
+              title={name}
+              change={change}
+              start={group.start}
+              end={group.end}
+              lines={lines}
+              control={scope.control}
+              showMovements={false}
+            />
+          </td>
+        </tr>
+      ) : null}
+    </>
+  );
+}
+
+function StockTable({ title, groups, scope }: { title?: string; groups: StockGroup[]; scope: TableScope }) {
   return (
     <div className="stock-summary-block">
       {title ? <h3>{title}</h3> : null}
       {groups.length === 0 ? (
-        <p className="stock-summary-empty">Sin animales este mes.</p>
+        <p className="stock-summary-empty">Sin animales en este periodo.</p>
       ) : (
         <table className="stock-summary-table">
           <thead>
             <tr>
               <th>Categoria</th>
-              <th>Empezo</th>
-              <th>{endLabel}</th>
+              <th>{scope.control.startLabel}</th>
+              <th>{scope.control.endLabel}</th>
               <th>Cambio</th>
             </tr>
           </thead>
@@ -108,19 +195,22 @@ function StockTable({ title, groups, endLabel, scope }: { title?: string; groups
                     {isOpen ? (
                       <tr className="stock-detail-row">
                         <td colSpan={4}>
-                          <DetailList title={row.label} change={change} lines={lines} />
+                          <DetailList
+                            title={row.label}
+                            change={change}
+                            start={row.start}
+                            end={row.end}
+                            lines={lines}
+                            control={scope.control}
+                            showMovements
+                          />
                         </td>
                       </tr>
                     ) : null}
                   </Fragment>
                 );
               })}
-              <tr className="stock-summary-subtotal">
-                <td>Total {speciesLabels[group.species].toLowerCase()}</td>
-                <td>{group.start}</td>
-                <td className="stock-summary-end">{group.end}</td>
-                <td>{formatChange(group.start, group.end)}</td>
-              </tr>
+              <TotalRow group={group} scope={scope} />
             </tbody>
           ))}
         </table>
@@ -130,7 +220,7 @@ function StockTable({ title, groups, endLabel, scope }: { title?: string; groups
 }
 
 // Potrero plegado: se ve el total de animales y al tocarlo, la planilla.
-function FieldStockDetails({ name, groups, endLabel, scope }: { name: string; groups: StockGroup[]; endLabel: string; scope: TableScope }) {
+function FieldStockDetails({ name, groups, scope }: { name: string; groups: StockGroup[]; scope: TableScope }) {
   const start = groups.reduce((sum, group) => sum + group.start, 0);
   const end = groups.reduce((sum, group) => sum + group.end, 0);
   return (
@@ -141,29 +231,61 @@ function FieldStockDetails({ name, groups, endLabel, scope }: { name: string; gr
           {start} → <strong>{end}</strong>
         </span>
       </summary>
-      <StockTable groups={groups} endLabel={endLabel} scope={scope} />
+      <StockTable groups={groups} scope={scope} />
     </details>
   );
 }
 
 export function AgroStockSummary(props: AgroStockSummaryProps) {
   const { establishments, fields, movements, initialStock, establishmentId, fieldId, startDate, endDate, monthLabel, today } = props;
-  const month = startDate.slice(0, 7);
   const currentMonth = today.slice(0, 7);
-  const isCurrent = month === currentMonth;
   const [openKey, setOpenKey] = useState("");
+  const [period, setPeriod] = useState<"month" | "week" | "since">("month");
+  const [sinceDate, setSinceDate] = useState(() => addDays(today, -7));
+
+  // Mes completo (el de arriba) o "lo que tenia al terminar tal dia" hasta hoy.
+  const byDate = period !== "month";
+  const baseDate = period === "week" ? addDays(today, -7) : sinceDate && sinceDate <= today ? sinceDate : today;
+  const from = byDate ? addDays(baseDate, 1) : startDate;
+  const month = from.slice(0, 7);
+  const isCurrent = byDate || month === currentMonth;
+  const until = isCurrent ? null : endDate;
 
   const summary = useMemo(
-    () => buildStockSummary({ establishments, fields, movements, initialStock, startDate, endDate: isCurrent ? null : endDate }),
-    [establishments, fields, movements, initialStock, startDate, endDate, isCurrent]
+    () => buildStockSummary({ establishments, fields, movements, initialStock, startDate: from, endDate: until }),
+    [establishments, fields, movements, initialStock, from, until]
   );
-  const monthMovements = useMemo(
-    () => movements.filter((movement) => movement.date >= startDate && (isCurrent || movement.date <= endDate)),
-    [movements, startDate, endDate, isCurrent]
+  const periodMovements = useMemo(
+    () => movements.filter((movement) => movement.date >= from && (until === null || movement.date <= until)),
+    [movements, from, until]
   );
 
-  if (month > currentMonth) {
-    return <p className="stock-summary-notice">{monthLabel} todavia no empezo. Elegi otro mes arriba.</p>;
+  const periodPicker = (
+    <>
+      <label className="period-picker">
+        <span>Periodo</span>
+        <select value={period} onChange={(event) => setPeriod(event.target.value as "month" | "week" | "since")}>
+          <option value="month">Mes completo</option>
+          <option value="week">Ultima semana</option>
+          <option value="since">Desde una fecha</option>
+        </select>
+      </label>
+      {period === "since" ? (
+        <label className="period-picker">
+          <span>Desde el dia</span>
+          <input type="date" value={sinceDate} max={today} onChange={(event) => setSinceDate(event.target.value)} />
+        </label>
+      ) : null}
+    </>
+  );
+
+  if (!byDate && month > currentMonth) {
+    return (
+      <div className="stock-summary">
+        {periodPicker}
+        <p className="stock-summary-notice">{monthLabel} todavia no empezo. Elegi otro mes arriba.</p>
+      </div>
+    );
   }
 
   const control: DetailControl = {
@@ -173,25 +295,36 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
       buildStockDetail({
         establishments,
         fields,
-        movements: monthMovements,
+        movements: periodMovements,
         fieldIds,
         species,
         categoryCode,
-        startDate,
-        endDate: isCurrent ? null : endDate
-      })
+        startDate: from,
+        endDate: until
+      }),
+    startLabel: byDate ? "Tenia" : "Empezo",
+    endLabel: isCurrent ? "Hoy" : "Termino",
+    resultLabel: isCurrent ? "Tiene que haber" : "Termino con"
   };
-  // La clave lleva el mes: al cambiarlo, el desglose abierto se cierra solo.
-  const scopeFor = (id: string, fieldIds: string[]): TableScope => ({ key: `${month}:${id}`, fieldIds: new Set(fieldIds), control });
+  // La clave lleva el periodo: al cambiarlo, el desglose abierto se cierra solo.
+  const scopeFor = (id: string, fieldIds: string[]): TableScope => ({ key: `${from}:${id}`, fieldIds: new Set(fieldIds), control });
 
-  const endLabel = isCurrent ? "Hoy" : "Termino";
   const selected = summary.filter((item) => !establishmentId || item.establishmentId === establishmentId);
 
   return (
     <div className="stock-summary">
+      {periodPicker}
       <p className="stock-summary-month">
-        Stock de <strong>{monthLabel}</strong>. El mes y el año se cambian arriba. Tocá un número de <strong>Cambio</strong> para ver
-        por que subio o bajo.
+        {byDate ? (
+          <>
+            Lo que tenia al terminar el <strong>{formatShortDate(baseDate)}</strong> y lo que tiene hoy.
+          </>
+        ) : (
+          <>
+            Stock de <strong>{monthLabel}</strong>. El mes y el año se cambian arriba.
+          </>
+        )}{" "}
+        Tocá un número de <strong>Cambio</strong> para ver la cuenta.
       </p>
       {month < STOCK_RELIABLE_SINCE ? (
         <p className="stock-summary-notice">Los datos de este mes pueden estar incompletos: se estaban haciendo las cargas iniciales.</p>
@@ -205,7 +338,6 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
               key={establishment.establishmentId}
               title={`${establishment.name} · ${oneField.name}`}
               groups={oneField.groups}
-              endLabel={endLabel}
               scope={scopeFor(oneField.fieldId, [oneField.fieldId])}
             />
           );
@@ -216,7 +348,6 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
             <StockTable
               title={establishmentId ? `${establishment.name} · total` : establishment.name}
               groups={establishment.total}
-              endLabel={endLabel}
               scope={scopeFor(
                 establishment.establishmentId,
                 establishment.fields.map((field) => field.fieldId)
@@ -230,7 +361,6 @@ export function AgroStockSummary(props: AgroStockSummaryProps) {
                     key={field.fieldId}
                     name={field.name}
                     groups={field.groups}
-                    endLabel={endLabel}
                     scope={scopeFor(field.fieldId, [field.fieldId])}
                   />
                 ))}

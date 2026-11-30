@@ -101,7 +101,7 @@ export function buildStockSummary(input: {
 
 // Desglose del "Cambio" (30/11/2026): los movimientos del mes que explican por
 // que una categoria subio o bajo, en un potrero o en el establecimiento.
-export type StockDetailLine = { id: string; date: string; text: string; quantity: number; notes: string };
+export type StockDetailLine = { id: string; date: string; text: string; quantity: number; notes: string; concept: string };
 
 export function buildStockDetail(input: {
   establishments: Establishment[];
@@ -110,7 +110,8 @@ export function buildStockDetail(input: {
   // potreros que entran en la cuenta (uno, o todos los del establecimiento)
   fieldIds: ReadonlySet<string>;
   species: AgroSpecies;
-  categoryCode: string;
+  // null = todas las categorias de la especie (fila "Total")
+  categoryCode: string | null;
   startDate: string;
   endDate: string | null;
 }): StockDetailLine[] {
@@ -168,12 +169,15 @@ export function buildStockDetail(input: {
 
   return movements
     .filter((movement) => {
-      if (!fieldIds.has(movement.fieldId) || movement.species !== species || movement.categoryCode !== categoryCode || !inMonth(movement)) {
-        return false;
-      }
-      if (!wholeEstablishment || (movement.kind !== "transfer_in" && movement.kind !== "transfer_out")) return true;
-      // En el total, un traslado entre potreros propios no cambia nada: se saca
-      // solo si sus dos mitades se anulan de verdad dentro de este mismo mes.
+      if (!fieldIds.has(movement.fieldId) || movement.species !== species || !inMonth(movement)) return false;
+      if (categoryCode !== null && movement.categoryCode !== categoryCode) return false;
+      // Lo que no cambia el numero que se esta mirando: un traslado entre
+      // potreros propios (en el total del establecimiento) y un cambio de
+      // categoria (en el total de la especie). Se saca solo si sus dos mitades
+      // se anulan de verdad dentro de este mismo periodo.
+      const isTransfer = movement.kind === "transfer_in" || movement.kind === "transfer_out";
+      const isCategoryChange = movement.kind === "category_change_in" || movement.kind === "category_change_out";
+      if (!(isTransfer && wholeEstablishment) && !(isCategoryChange && categoryCode === null)) return true;
       const pair = movement.pairedTransferMovementId ? byId.get(movement.pairedTransferMovementId) : undefined;
       const cancels =
         pair !== undefined &&
@@ -181,7 +185,7 @@ export function buildStockDetail(input: {
         pair.pairedTransferMovementId === movement.id &&
         fieldIds.has(pair.fieldId) &&
         pair.species === species &&
-        pair.categoryCode === categoryCode &&
+        (categoryCode === null || pair.categoryCode === categoryCode) &&
         pair.quantity === movement.quantity &&
         inMonth(pair);
       return !cancels;
@@ -195,7 +199,71 @@ export function buildStockDetail(input: {
         date: movement.date,
         text: wholeEstablishment && field ? `${text} · en ${field.name}` : text,
         quantity: getMovementDirection(movement) === "entry" ? movement.quantity : -movement.quantity,
-        notes: movement.notes.trim()
+        notes: movement.notes.trim(),
+        concept: conceptOf(movement)
       };
     });
+}
+
+// Renglones de la cuenta, en el orden en que se leen: primero lo que suma.
+const ACCOUNT_ORDER = [
+  "Carga inicial",
+  "Nacieron",
+  "Compras",
+  "Entraron por traslado",
+  "Entraron por cambio de categoria",
+  "Correcciones a favor",
+  "Muertes",
+  "Ventas",
+  "Salieron por traslado",
+  "Salieron por cambio de categoria",
+  "Faltantes",
+  "Correcciones en contra",
+  "Ajustes"
+];
+
+function conceptOf(movement: AnimalMovementRecord) {
+  switch (movement.kind) {
+    case "birth":
+      return "Nacieron";
+    case "purchase":
+      return "Compras";
+    case "transfer_in":
+      return "Entraron por traslado";
+    case "category_change_in":
+      return "Entraron por cambio de categoria";
+    case "correction_in":
+      return "Correcciones a favor";
+    case "death":
+      return "Muertes";
+    case "sale":
+      return "Ventas";
+    case "transfer_out":
+    case "transfer_internal":
+      return "Salieron por traslado";
+    case "category_change_out":
+      return "Salieron por cambio de categoria";
+    case "shortage":
+      return "Faltantes";
+    case "correction_out":
+    case "correction":
+      return "Correcciones en contra";
+    default:
+      return isInitialStockLoad(movement) ? "Carga inicial" : "Ajustes";
+  }
+}
+
+// La "cuenta corriente" de animales: lo que entro y salio, sumado por motivo.
+// Tenia + la suma de estos renglones = lo que tiene que haber.
+export function buildStockAccount(lines: StockDetailLine[]) {
+  const totals = new Map<string, number>();
+  for (const line of lines) totals.set(line.concept, (totals.get(line.concept) ?? 0) + line.quantity);
+  return ACCOUNT_ORDER.filter((concept) => totals.has(concept)).map((concept) => ({ concept, quantity: totals.get(concept)! }));
+}
+
+// Dia siguiente a una fecha "YYYY-MM-DD" (sin husos horarios de por medio).
+export function addDays(date: string, days: number) {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
 }

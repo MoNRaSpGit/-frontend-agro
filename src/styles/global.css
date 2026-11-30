@@ -588,6 +588,7 @@ button {
 
 .establishment-picker select,
 .period-picker select,
+.period-picker input,
 .form-grid input,
 .form-grid select,
 .form-grid textarea {
@@ -2017,4 +2018,40 @@ th {
 .stock-detail-qty {
   font-weight: 800;
   white-space: nowrap;
+}
+
+/* La cuenta de animales dentro del desglose. */
+.stock-account {
+  margin: 0 0 10px;
+}
+
+.stock-account div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+.stock-account dt,
+.stock-account dd {
+  margin: 0;
+}
+
+.stock-account dd {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-account .stock-account-edge {
+  border-top: 1px solid rgba(120, 120, 120, 0.4);
+  border-bottom: 1px solid rgba(120, 120, 120, 0.4);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.stock-detail-subtitle {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.75;
 }
