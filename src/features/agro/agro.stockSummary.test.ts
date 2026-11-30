@@ -103,8 +103,8 @@ describe("cuenta de animales", () => {
 });
 
 describe("comparar meses", () => {
-  it("arma los meses desde julio, pasando de año", () => {
-    expect(listStockMonths("2026-09")).toEqual(["2026-07", "2026-08", "2026-09"]);
+  it("arma los meses desde octubre (el primero confiable), pasando de año", () => {
+    expect(listStockMonths("2026-11")).toEqual(["2026-10", "2026-11"]);
     expect(listStockMonths("2027-02").slice(-3)).toEqual(["2026-12", "2027-01", "2027-02"]);
   });
 

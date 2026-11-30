@@ -8,7 +8,6 @@ import {
   buildStockSummary,
   listStockMonths,
   mergeStockGroups,
-  STOCK_RELIABLE_SINCE,
   type StockDetailLine,
   type StockRow
 } from "./agro.stockSummary";
@@ -28,7 +27,6 @@ type AgroStockCompareProps = {
   today: string;
 };
 
-const SPECIES_ICONS: Record<AgroSpecies, string> = { vacunos: "🐄", ovinos: "🐑", equinos: "🐎" };
 // Hasta tantos movimientos se muestran directo; si son mas, a pedido.
 const DIRECT_MOVEMENTS = 4;
 
@@ -197,11 +195,6 @@ export function AgroStockCompare(props: AgroStockCompareProps) {
         </div>
       </div>
 
-      {/* El cierre de septiembre ya es confiable (es con lo que empieza octubre). */}
-      {addDays(monthEnd(before), 1).slice(0, 7) < STOCK_RELIABLE_SINCE ? (
-        <p className="stock-summary-notice">Los datos de {formatYearMonth(before)} pueden estar incompletos.</p>
-      ) : null}
-
       {!group ? <p className="stock-summary-empty">Sin animales en estos meses.</p> : null}
 
       {group?.rows.map((row) => {
@@ -216,10 +209,7 @@ export function AgroStockCompare(props: AgroStockCompareProps) {
         return (
           <div key={row.categoryCode} className="stock-compare-category">
             <div className="stock-compare-name">
-              <span>
-                <span aria-hidden="true">{group.species === "vacunos" && row.categoryCode === "1" ? "🐂" : SPECIES_ICONS[group.species]} </span>
-                {row.label}
-              </span>
+              <span>{row.label}</span>
               {lines.length > 0 ? (
                 <button
                   type="button"

@@ -268,13 +268,12 @@ export function addDays(date: string, days: number) {
   return next.toISOString().slice(0, 10);
 }
 
-// Primer mes con datos (el cierre de julio es lo mas viejo que se puede comparar).
-const STOCK_FIRST_MONTH = "2026-07";
-
-// Meses "YYYY-MM" desde el primero con datos hasta el actual.
+// Meses "YYYY-MM" que se pueden comparar: desde el primero confiable (pedido
+// 30/11/2026: "los meses en que estamos seguros que arranco todo bien") hasta el
+// actual.
 export function listStockMonths(currentMonth: string) {
   const months: string[] = [];
-  let month = STOCK_FIRST_MONTH;
+  let month = STOCK_RELIABLE_SINCE;
   while (month <= currentMonth) {
     months.push(month);
     month = addDays(`${month}-28`, 7).slice(0, 7);
