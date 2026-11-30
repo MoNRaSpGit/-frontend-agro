@@ -4195,7 +4195,9 @@ export function AgroHomePage({ persistenceMode, onSignOut }: AgroHomePageProps) 
                   >
                     <option value="">Seleccionar...</option>
                     <option value="stock">Resumen de stock</option>
-                    <option value="stock-compare">Comparar stock</option>
+                    {/* "Comparar stock" oculto (30/11/2026, pedido): el codigo queda en
+                        AgroStockCompare.tsx. Para mostrarlo de nuevo, volver a poner la
+                        opcion value="stock-compare". */}
                     <optgroup label="Movimientos">
                       {(Object.entries(SUMMARY_MOVEMENT_FILTER_LABELS) as Array<[SummaryMovementFilterKind, string]>).map(
                         ([value, label]) => (
